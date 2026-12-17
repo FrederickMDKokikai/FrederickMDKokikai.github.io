@@ -1,0 +1,61 @@
+name: Update session dates
+
+on:
+  schedule:
+    - cron: "0 11 * * 1"   # Mondays, 11:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install playwright pyyaml
+          playwright install --with-deps chromium
+
+      - name: Refresh _data/session.yml
+        run: python3 scripts/update_session.py
+
+      - name: Commit if dates changed (or to keep the schedule alive)
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Did anything other than the "checked:" line change?
+          if ! git diff --quiet -I '^checked:' -- _data/session.yml; then
+            msg="Update next session dates"
+          else
+            # GitHub disables scheduled workflows after 60 days without repo
+            # activity; commit the checked date if things have been quiet ~50 days.
+            last=$(git log -1 --format=%ct)
+            if [ $(( $(date +%s) - last )) -gt $(( 50 * 86400 )) ]; then
+              msg="Session dates checked (keepalive)"
+            else
+              echo "No date changes."; git checkout -- _data/session.yml; exit 0
+            fi
+          fi
+
+          git add _data/session.yml
+          git commit -m "$msg"
+          git push
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger GitHub Pages rebuild
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request failed (push may have triggered one anyway)"

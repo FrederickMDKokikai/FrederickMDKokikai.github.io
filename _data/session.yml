@@ -1,0 +1,7 @@
+# Next-session start dates shown in the Home section announcement.
+# Updated weekly by .github/workflows/update-session.yml (scripts/update_session.py).
+# null = next session not yet listed on Parks & Rec. Safe to edit by hand.
+beginner: 2027-02-06
+intermediate: 2027-01-27
+demo: 2027-01-30
+checked: 2026-12-17

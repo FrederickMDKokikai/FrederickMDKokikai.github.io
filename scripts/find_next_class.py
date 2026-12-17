@@ -43,11 +43,9 @@ def parse_date(text: str) -> date | None:
     return None
 
 
-def scrape(keyword_encoded: str, label: str) -> tuple[list[tuple[date, str]], bool]:
-    """Returns (results, not_listed) where not_listed=True means the site said 'No results found'."""
+def fetch_page(keyword_encoded: str) -> tuple[str, str]:
+    """Load the activity search results; returns (visible text, html)."""
     url = BASE_URL.format(keyword=keyword_encoded)
-    results = []
-
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
@@ -62,6 +60,13 @@ def scrape(keyword_encoded: str, label: str) -> tuple[list[tuple[date, str]], bo
         text = page.inner_text("body")
         html = page.content()
         browser.close()
+    return text, html
+
+
+def scrape(keyword_encoded: str, label: str) -> tuple[list[tuple[date, str]], bool]:
+    """Returns (results, not_listed) where not_listed=True means the site said 'No results found'."""
+    results = []
+    text, html = fetch_page(keyword_encoded)
 
     not_listed = "no results found" in text.lower()
 
