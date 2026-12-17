@@ -1,0 +1,10 @@
+{%- comment -%}
+  Next-session sentence built from _data/session.yml (kept current by .github/workflows/update-session.yml).
+  Param: register = text that follows the dates (e.g. where to register).
+{%- endcomment -%}
+{%- assign s = site.data.session -%}
+{%- if s.beginner or s.intermediate -%}
+Our next session starts on {% if s.beginner %}{{ s.beginner | date: "%B %-d, %Y" }} for beginners{% endif %}{% if s.beginner and s.intermediate %} and {% endif %}{% if s.intermediate %}{{ s.intermediate | date: "%B %-d, %Y" }} for intermediates{% endif %}{% if s.demo %}, with a free public demo on {{ s.demo | date: "%B %-d, %Y" }}{% endif %}. {{ include.register }}
+{%- else -%}
+Dates for our next session will be posted soon. Please check the registration links on our Home section or contact us.
+{%- endif -%}
